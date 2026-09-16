@@ -1,0 +1,50 @@
+name: Spike 3 – CI Smoke Test
+
+on:
+  push:
+    branches:
+      - spike-test
+  pull_request:
+    branches:
+      - spike-test
+
+jobs:
+  smoke-test:
+    name: Install, lint & validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Lint with Ruff
+        run: ruff check . --output-format=github
+
+      - name: Validate app imports
+        env:
+          OPENAI_API_KEY: dummy
+          AZURE_OPENAI_ENDPOINT: https://placeholder.openai.azure.com/
+          AZURE_SEARCH_ENDPOINT: https://placeholder.search.windows.net
+          AZURE_SEARCH_KEY: dummy
+          AZURE_SEARCH_INDEX: spike-index
+        run: python -c "import app; print('app.py imported OK')"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          echo "### Spike 3 result" >> $GITHUB_STEP_SUMMARY
+          echo "Branch : ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY
+          echo "Commit : ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "Status : ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
